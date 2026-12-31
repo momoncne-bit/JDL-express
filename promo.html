@@ -24,6 +24,15 @@
 </head>
 <body>
     <div class="container">
+        <div style="padding:14px 20px 0">
+    <a id="backBtn" href="index.html" style="display:inline-block;text-decoration:none;color:#e1251b;font-weight:800;font-size:1rem">← 返回上一頁</a>
+</div>
+<script>
+    (function () {
+        const ref = new URLSearchParams(location.search).get("ref");
+        if (ref) document.getElementById("backBtn").href = "index.html?ref=" + encodeURIComponent(ref);
+    })();
+</script>
         <div class="header">
             <img src="jdl-logo.png" alt="京東物流 JDL Logo" class="header-logo">
             <p>推廣優惠</p>
