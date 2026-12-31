@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>控制台</title><link rel="stylesheet" href="style.css">
+<style>table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border-bottom:1px solid #eee;padding:8px;text-align:left;vertical-align:top}
+.tab{padding:10px 16px;border:0;border-radius:8px;cursor:pointer}
+.tab.on{background:#c00;color:#fff}</style></head>
+<body><div class="container" style="max-width:1100px">
+<div class="header"><img src="jdl-logo.png" class="header-logo"><p>控制台</p></div>
+<div style="padding:20px;display:grid;gap:14px">
+<div id="stats"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="tab on" onclick="show('staff',this)">新登記同事</button>
+<button class="tab" onclick="show('submit',this)">填表紀錄</button>
+<button class="tab" onclick="show('logs',this)">使用紀錄</button>
+<input id="kw" class="form-input" style="flex:1;min-width:160px" placeholder="搜尋名稱/電話" oninput="render()">
+<button class="tab" onclick="csv()">匯出 CSV</button>
+<button class="tab" onclick="load()">重新整理</button>
+</div>
+<div id="box" style="overflow-x:auto">載入中…</div>
+</div></div>
+<script src="config.js"></script>
+<script>
+const ADMIN_PASS = "改做你自己密碼";
+if (sessionStorage.admin !== "1") {
+  if (prompt("請輸入控制台密碼") !== ADMIN_PASS) { document.body.innerHTML = "密碼錯誤"; throw 0; }
+  sessionStorage.admin = "1";
+}
+let staff = [], logs = [], view = "staff";
+const nameOf = code => (staff.find(s => s.code === code) || {}).name || (code ? code : "直接入站");
+const when = t => new Date(t).toLocaleString("zh-HK");
+async function load() {
+  staff = await sb("staff_qr?select=*&order=created_at.desc");
+  logs = await sb("usage_logs?select=*&order=created_at.desc&limit=1000");
+  const today = new Date().toDateString();
+  stats.innerHTML = `同事登記 <b>${staff.length}</b>｜今日入站 <b>${logs.filter(l => l.event_type === "pageview" && new Date(l.created_at).toDateString() === today).length}</b>｜填表提交 <b>${logs.filter(l => l.event_type === "submit").length}</b>`;
+  render();
+}
+function show(v, btn) { view = v; document.querySelectorAll(".tab").forEach(b => b.classList.remove("on")); btn.classList.add("on"); render(); }
+function rows() {
+  const k = kw.value.trim();
+  let r = view === "staff" ? staff : logs.filter(l => view === "logs" || l.event_type === "submit");
+  return k ? r.filter(x => JSON.stringify(x).includes(k) || nameOf(x.ref_code).includes(k)) : r;
+}
+function render() {
+  const r = rows();
+  if (!r.length) return box.innerHTML = "未有資料";
+  if (view === "staff") box.innerHTML = "<table><tr><th>登記時間</th><th>名稱</th><th>電話</th><th>編號</th><th>帶來入站</th><th>帶來填表</th></tr>" +
+    r.map(s => `<tr><td>${when(s.created_at)}</td><td>${s.name}</td><td>${s.phone}</td><td>${s.code}</td>
+    <td>${logs.filter(l => l.ref_code === s.code && l.event_type === "pageview").length}</td>
+    <td>${logs.filter(l => l.ref_code === s.code && l.event_type === "submit").length}</td></tr>`).join("") + "</table>";
+  else if (view === "submit") box.innerHTML = "<table><tr><th>時間</th><th>經邊位同事</th><th>寄件人</th><th>收件人</th><th>重量</th><th>摘要</th></tr>" +
+    r.map(l => { const d = l.detail || {}; return `<tr><td>${when(l.created_at)}</td><td>${nameOf(l.ref_code)}</td>
+    <td>${d.senderName || ""}<br>${d.senderPhone || ""}<br><small>${d.senderAddress || ""}</small></td>
+    <td>${d.recipientName || ""}<br>${d.recipientPhone || ""}<br><small>${d.recipientAddress || ""}</small></td>
+    <td>${d.weight || ""}kg</td><td><small>${(d.summary || "").replace(/\n/g, "<br>")}</small></td></tr>`; }).join("") + "</table>";
+  else box.innerHTML = "<table><tr><th>時間</th><th>經邊位同事</th><th>動作</th><th>頁面</th><th>詳情</th></tr>" +
+    r.map(l => `<tr><td>${when(l.created_at)}</td><td>${nameOf(l.ref_code)}</td><td>${l.event_type}</td><td>${l.page}</td>
+    <td><small>${JSON.stringify(l.detail || {})}</small></td></tr>`).join("") + "</table>";
+}
+function csv() {
+  const r = rows(); if (!r.length) return;
+  const keys = [...new Set(r.flatMap(x => Object.keys(x)))];
+  const text = "\ufeff" + keys.join(",") + "\n" + r.map(x =>
+    keys.map(k => `"${String(typeof x[k] === "object" ? JSON.stringify(x[k]) : x[k] ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  a.download = view + ".csv"; a.click();
+}
+load();
+</script></body></html>
