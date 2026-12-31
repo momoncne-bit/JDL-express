@@ -21,7 +21,7 @@ td,th{border-bottom:1px solid #eee;padding:8px;text-align:left;vertical-align:to
 </div></div>
 <script src="config.js"></script>
 <script>
-const ADMIN_PASS = "Aa98884497!!";
+const ADMIN_PASS = "改做你自己密碼";
 if (sessionStorage.admin !== "1") {
   if (prompt("請輸入控制台密碼") !== ADMIN_PASS) { document.body.innerHTML = "密碼錯誤"; throw 0; }
   sessionStorage.admin = "1";
@@ -42,21 +42,30 @@ function rows() {
   let r = view === "staff" ? staff : logs.filter(l => view === "logs" || l.event_type === "submit");
   return k ? r.filter(x => JSON.stringify(x).includes(k) || nameOf(x.ref_code).includes(k)) : r;
 }
+async function delRec(id) {
+  if (!confirm("確定取消呢條紀錄？刪咗冇得還原")) return;
+  const table = view === "staff" ? "staff_qr" : "usage_logs";
+  try {
+    await sb(table + "?id=eq." + id, { method: "DELETE" });
+    await load();
+  } catch (e) { alert("刪除失敗：" + e.message); }
+}
 function render() {
   const r = rows();
   if (!r.length) return box.innerHTML = "未有資料";
-  if (view === "staff") box.innerHTML = "<table><tr><th>登記時間</th><th>名稱</th><th>電話</th><th>編號</th><th>帶來入站</th><th>帶來填表</th></tr>" +
+  const del = x => `<td><button onclick="delRec('${x.id}')" style="color:#c00;border:1px solid #c00;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer">取消</button></td>`;
+  if (view === "staff") box.innerHTML = "<table><tr><th>登記時間</th><th>名稱</th><th>電話</th><th>編號</th><th>帶來入站</th><th>帶來填表</th><th></th></tr>" +
     r.map(s => `<tr><td>${when(s.created_at)}</td><td>${s.name}</td><td>${s.phone}</td><td>${s.code}</td>
     <td>${logs.filter(l => l.ref_code === s.code && l.event_type === "pageview").length}</td>
-    <td>${logs.filter(l => l.ref_code === s.code && l.event_type === "submit").length}</td></tr>`).join("") + "</table>";
-  else if (view === "submit") box.innerHTML = "<table><tr><th>時間</th><th>經邊位同事</th><th>寄件人</th><th>收件人</th><th>重量</th><th>摘要</th></tr>" +
+    <td>${logs.filter(l => l.ref_code === s.code && l.event_type === "submit").length}</td>${del(s)}</tr>`).join("") + "</table>";
+  else if (view === "submit") box.innerHTML = "<table><tr><th>時間</th><th>經邊位同事</th><th>寄件人</th><th>收件人</th><th>重量</th><th>摘要</th><th></th></tr>" +
     r.map(l => { const d = l.detail || {}; return `<tr><td>${when(l.created_at)}</td><td>${nameOf(l.ref_code)}</td>
     <td>${d.senderName || ""}<br>${d.senderPhone || ""}<br><small>${d.senderAddress || ""}</small></td>
     <td>${d.recipientName || ""}<br>${d.recipientPhone || ""}<br><small>${d.recipientAddress || ""}</small></td>
-    <td>${d.weight || ""}kg</td><td><small>${(d.summary || "").replace(/\n/g, "<br>")}</small></td></tr>`; }).join("") + "</table>";
-  else box.innerHTML = "<table><tr><th>時間</th><th>經邊位同事</th><th>動作</th><th>頁面</th><th>詳情</th></tr>" +
+    <td>${d.weight || ""}kg</td><td><small>${(d.summary || "").replace(/\n/g, "<br>")}</small></td>${del(l)}</tr>`; }).join("") + "</table>";
+  else box.innerHTML = "<table><tr><th>時間</th><th>經邊位同事</th><th>動作</th><th>頁面</th><th>詳情</th><th></th></tr>" +
     r.map(l => `<tr><td>${when(l.created_at)}</td><td>${nameOf(l.ref_code)}</td><td>${l.event_type}</td><td>${l.page}</td>
-    <td><small>${JSON.stringify(l.detail || {})}</small></td></tr>`).join("") + "</table>";
+    <td><small>${JSON.stringify(l.detail || {})}</small></td>${del(l)}</tr>`).join("") + "</table>";
 }
 function csv() {
   const r = rows(); if (!r.length) return;
