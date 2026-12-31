@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>推廣優惠 - 京東快遞</title>
+    <link rel="stylesheet" href="style.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-VL0L3652B4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-VL0L3652B4');
+    </script>
+    <style>
+        .box { padding: 24px 20px; line-height: 1.9; }
+        .offer { border:2px dashed #e1251b; border-radius:14px; padding:18px; margin-bottom:16px; }
+        .offer h2 { margin:0 0 8px; color:#e1251b; }
+        .cta { display:block; text-align:center; text-decoration:none; padding:18px;
+               border-radius:14px; font-weight:800; font-size:1.05rem; margin-top:14px; }
+        .cta.red { background:#e1251b; color:#fff; }
+        .cta.green { background:#25D366; color:#fff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="jdl-logo.png" alt="京東物流 JDL Logo" class="header-logo">
+            <p>推廣優惠</p>
+        </div>
+        <div class="box">
+            <div class="offer">
+                <h2>🎁 限時優惠</h2>
+                <p>優惠內容寫喺呢度，例如：文件特惠價 $17 起。</p>
+            </div>
+            <div class="offer">
+                <h2>📦 新客戶優惠</h2>
+                <p>第二個優惠寫喺呢度，唔需要可以成段刪走。</p>
+            </div>
+            <a id="btnOrder" class="cta red" href="retail.html">📦 即時報價及落單</a>
+            <a id="btnWa" class="cta green" target="_blank">💬 WhatsApp 查詢優惠</a>
+        </div>
+    </div>
+    <script src="config.js"></script>
+    <script>
+        document.getElementById("btnOrder").href =
+            "retail.html" + (REF ? "?ref=" + encodeURIComponent(REF) : "");
+        getWhatsApp().then(p => document.getElementById("btnWa").href =
+            "https://api.whatsapp.com/send?phone=" + p + "&text=" + encodeURIComponent("你好，我想查詢推廣優惠"));
+    </script>
+</body>
+</html>
