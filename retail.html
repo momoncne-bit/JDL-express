@@ -18,6 +18,15 @@
 </head>
 <body>
     <div class="container">
+        <div style="padding:14px 20px 0">
+    <a id="backBtn" href="index.html" style="display:inline-block;text-decoration:none;color:#e1251b;font-weight:800;font-size:1rem">← 返回上一頁</a>
+</div>
+<script>
+    (function () {
+        const ref = new URLSearchParams(location.search).get("ref");
+        if (ref) document.getElementById("backBtn").href = "index.html?ref=" + encodeURIComponent(ref);
+    })();
+</script>
         <div class="header">
             <img src="jdl-logo.png" alt="京東物流 JDL Logo" class="header-logo">
             <p>智能報價及運單申請表</p>
@@ -189,21 +198,25 @@
 
     <!-- 2. 直接在 HTML 內嵌 WhatsApp 發送功能 -->
     <script>
-        // 最終發送至 WhatsApp
-        function sendToWhatsApp() {
-            const myPhoneNumber = "85298884497"; 
-            
-            // 確保 finalMessageString 有內容，否則從第3頁畫面讀取備份
+        async function sendToWhatsApp() {
+            const myPhoneNumber = await getWhatsApp();
             if (!window.finalMessageString) {
                 const summaryEle = document.getElementById('finalSummary');
                 window.finalMessageString = summaryEle ? summaryEle.textContent : '';
             }
-
-            const encodedText = encodeURIComponent(window.finalMessageString);
-            const whatsappUrl = `https://api.whatsapp.com/send?phone=${myPhoneNumber}&text=${encodedText}`;
-            
-            // 跳轉至 WhatsApp
-            window.location.href = whatsappUrl;
+            const v = id => (document.getElementById(id) || {}).value || "";
+            await Promise.race([
+                logEvent("submit", {
+                    customerType: (document.querySelector('input[name="customerType"]:checked') || {}).value,
+                    weight: v("weightInput"),
+                    senderName: v("senderName"), senderPhone: v("senderPhone"), senderAddress: v("senderAddress"),
+                    recipientName: v("recipientName"), recipientPhone: v("recipientPhone"), recipientAddress: v("recipientAddress"),
+                    payment: (document.querySelector('input[name="paymentMethod"]:checked') || {}).value,
+                    whatsappTo: myPhoneNumber, summary: window.finalMessageString
+                }),
+                new Promise(r => setTimeout(r, 2000))
+            ]);
+            window.location.href = `https://api.whatsapp.com/send?phone=${myPhoneNumber}&text=${encodeURIComponent(window.finalMessageString)}`;
         }
     </script>
 </body>
