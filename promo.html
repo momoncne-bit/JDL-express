@@ -13,11 +13,18 @@
       gtag('config', 'G-VL0L3652B4');
     </script>
     <style>
-        .box { padding: 24px 20px; line-height: 1.9; }
-        .offer { border:2px dashed #e1251b; border-radius:14px; padding:18px; margin-bottom:16px; }
-        .offer h2 { margin:0 0 8px; color:#e1251b; }
+        .box { padding: 20px; display: grid; gap: 20px; }
+        .flyer { border: 1px solid #eee; border-radius: 14px; overflow: hidden;
+                 box-shadow: 0 2px 10px rgba(0,0,0,.06); background: #fff; }
+        .flyer img { width: 100%; display: block; }
+        .flyer .txt { padding: 16px; line-height: 1.8; }
+        .flyer h2 { margin: 0 0 8px; color: #e1251b; font-size: 1.15rem; }
+        .flyer p { margin: 0; color: #444; }
+        .dl { display: block; margin: 14px 16px 16px; text-align: center; text-decoration: none;
+              padding: 14px; border-radius: 10px; font-weight: 800;
+              border: 2px solid #e1251b; color: #e1251b; }
         .cta { display:block; text-align:center; text-decoration:none; padding:18px;
-               border-radius:14px; font-weight:800; font-size:1.05rem; margin-top:14px; }
+               border-radius:14px; font-weight:800; font-size:1.05rem; }
         .cta.red { background:#e1251b; color:#fff; }
         .cta.green { background:#25D366; color:#fff; }
     </style>
@@ -25,33 +32,46 @@
 <body>
     <div class="container">
         <div style="padding: 10px 10px 0;  position: absolute;">
-    <a id="backBtn" href="index.html" style="display:inline-block;text-decoration:none;color:#e1251b;font-weight:800;font-size:1rem">← 返回上一頁</a>
-</div>
-<script>
-    (function () {
-        const ref = new URLSearchParams(location.search).get("ref");
-        if (ref) document.getElementById("backBtn").href = "index.html?ref=" + encodeURIComponent(ref);
-    })();
-</script>
+            <a id="backBtn" href="index.html" style="display:inline-block;text-decoration:none;color:#e1251b;font-weight:800;font-size:1rem">← 返回上一頁</a>
+        </div>
+        <script>
+            (function () {
+                const ref = new URLSearchParams(location.search).get("ref");
+                if (ref) document.getElementById("backBtn").href = "index.html?ref=" + encodeURIComponent(ref);
+            })();
+        </script>
+
         <div class="header">
             <img src="jdl-logo.png" alt="京東物流 JDL Logo" class="header-logo">
             <p>推廣優惠</p>
         </div>
+
         <div class="box">
-            <div class="offer">
-                <h2>🎁 限時優惠</h2>
-                <p>優惠內容寫喺呢度，例如：文件特惠價 $17 起。</p>
-            </div>
-            <div class="offer">
-                <h2>📦 新客戶優惠</h2>
-                <p>第二個優惠寫喺呢度，唔需要可以成段刪走。</p>
-            </div>
+            <div id="flyers" style="display:grid;gap:20px"></div>
             <a id="btnOrder" class="cta red" href="retail.html">📦 即時報價及落單</a>
             <a id="btnWa" class="cta green" target="_blank">💬 WhatsApp 查詢優惠</a>
         </div>
     </div>
+
     <script src="config.js"></script>
     <script>
+        // ===== 宣傳單張清單：加新單張就喺度加一行 =====
+        const FLYERS = [
+            { title: "限時優惠", img: "promo1.jpg",
+              text: "宣傳文字寫喺呢度，50至200字。介紹呢張單張嘅優惠內容、適用對象、優惠期同使用方法，等客人一眼睇明，撳下面下載掣就可以儲存張圖，轉發俾朋友都得。" },
+            { title: "新客戶優惠", img: "promo2.jpg",
+              text: "第二張單張嘅文字寫喺呢度。記得每張圖檔名要同你上傳去 GitHub 嗰個名一模一樣，包括大細楷，唔係張圖會出唔到。文字長度自己控制，太長版面會好長。" },
+            { title: "商戶方案", img: "promo3.jpg",
+              text: "第三張單張嘅文字寫喺呢度。唔需要咁多張就刪走成行，需要多啲就複製一行改標題、檔名同文字，記得每行尾有逗號，最後一行可以冇。" }
+        ];
+
+        document.getElementById("flyers").innerHTML = FLYERS.map(f => `
+            <div class="flyer">
+                <img src="${f.img}" alt="${f.title}" loading="lazy">
+                <div class="txt"><h2>${f.title}</h2><p>${f.text}</p></div>
+                <a class="dl" href="${f.img}" download onclick="logEvent('click',{button:'下載宣傳單張',flyer:'${f.title}'})">⬇ 下載宣傳單張</a>
+            </div>`).join("");
+
         document.getElementById("btnOrder").href =
             "retail.html" + (REF ? "?ref=" + encodeURIComponent(REF) : "");
         getWhatsApp().then(p => document.getElementById("btnWa").href =
