@@ -1,55 +1,196 @@
-<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>同事 QR 生成</title><link rel="stylesheet" href="style.css">
+<title>同事 QR 生成</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  .box{padding:20px;display:grid;gap:14px}
+  .tabs{display:flex;gap:8px}
+  .tab{flex:1;padding:12px;border:0;border-radius:10px;cursor:pointer;font-weight:800;background:#f1f1f1}
+  .tab.on{background:#e1251b;color:#fff}
+  .card{border:1px solid #eee;border-radius:14px;padding:16px;text-align:center;background:#fff}
+  .card img{max-width:100%;border:1px solid #eee}
+  .dl{display:block;margin-top:12px;padding:14px;border-radius:10px;background:#e1251b;color:#fff;
+      font-weight:800;text-decoration:none;cursor:pointer;border:0;width:100%;font-size:1rem}
+  .rec{display:flex;justify-content:space-between;align-items:center;gap:10px;
+       border-bottom:1px solid #eee;padding:12px 0}
+  .rec button{padding:8px 14px;border:1px solid #e1251b;color:#e1251b;background:#fff;
+              border-radius:8px;cursor:pointer;white-space:nowrap;font-weight:700}
+  #goDownload{display:none;background:#25D366}
+</style>
 </head>
-<body><div class="container">
-<div class="header"><img src="jdl-logo.png" class="header-logo"><p>同事 QR 生成</p></div>
-<div style="padding:20px;display:grid;gap:12px">
-<input id="sName" class="form-input" placeholder="同事名稱">
-<input id="sPhone" class="form-input" placeholder="電話號碼（8位或852開頭）" inputmode="numeric">
-<button class="submit-btn" onclick="gen()">確定生成</button>
-<canvas id="cv" width="800" height="1000" style="width:100%;max-width:400px;display:none"></canvas>
-<a id="dl" class="submit-btn" style="display:none;text-align:center;text-decoration:none">⬇ 下載 JPEG</a>
-<h3>生成紀錄</h3><div id="records">載入中…</div>
-</div></div>
+<body>
+<div class="container">
+  <div class="header">
+    <img src="jdl-logo.png" alt="京東物流 JDL Logo" class="header-logo">
+    <p>同事 QR 生成</p>
+  </div>
+
+  <div class="box">
+    <div class="tabs">
+      <button class="tab on" id="tabInput" onclick="showPage('input')">1. 輸入資料</button>
+      <button class="tab" id="tabDownload" onclick="showPage('download')">2. 下載 QR</button>
+      <button class="tab" id="tabRecords" onclick="showPage('records')">生成紀錄</button>
+    </div>
+
+    <!-- 第一頁：輸入資料 -->
+    <div id="pageInput" style="display:grid;gap:14px">
+      <input id="staffName" class="form-input" placeholder="同事名稱">
+      <input id="staffPhone" class="form-input" placeholder="電話號碼（8位或852開頭）" inputmode="numeric">
+      <button id="btnGen" class="submit-btn" onclick="generate()">確定生成</button>
+      <button id="goDownload" class="submit-btn" onclick="showPage('download')">✅ 已生成，前往下載頁 ➔</button>
+    </div>
+
+    <!-- 第二頁：下載 -->
+    <div id="pageDownload" style="display:none;gap:16px">
+      <div id="dlEmpty" class="card">未有 QR，請先去「輸入資料」生成，或者喺「生成紀錄」揀一個。</div>
+      <div id="dlContent" style="display:none;gap:16px">
+        <div class="card">
+          <h3 style="margin:0 0 10px">直身版 6cm × 8cm</h3>
+          <img id="prevTall" alt="6x8 QR">
+          <button class="dl" onclick="downloadCard('tall')">⬇ 下載 6×8cm</button>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 10px">橫身版 6cm × 4cm</h3>
+          <img id="prevWide" alt="6x4 QR">
+          <button class="dl" onclick="downloadCard('wide')">⬇ 下載 6×4cm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 第三頁：生成紀錄 -->
+    <div id="pageRecords" style="display:none">
+      <div id="records"></div>
+    </div>
+  </div>
+</div>
+
 <script src="config.js"></script>
 <script>
-const base = location.href.replace(/[^/]*$/, "");
-async function draw(name, code) {
-  const url = base + "index.html?ref=" + code;
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.src = "https://api.qrserver.com/v1/create-qr-code/?size=560x560&margin=10&data=" + encodeURIComponent(url);
-  await img.decode();
+let current = null; // {name, phone, code}
+let records = JSON.parse(localStorage.getItem("staffRecords") || "[]");
+
+function showPage(p) {
+  pageInput.style.display    = p === "input"    ? "grid" : "none";
+  pageDownload.style.display = p === "download" ? "grid" : "none";
+  pageRecords.style.display  = p === "records"  ? "block" : "none";
+  tabInput.classList.toggle("on", p === "input");
+  tabDownload.classList.toggle("on", p === "download");
+  tabRecords.classList.toggle("on", p === "records");
+  if (p === "records") renderRecords();
+  window.scrollTo(0, 0);
+}
+
+async function generate() {
+  const name = staffName.value.trim();
+  let phone = staffPhone.value.replace(/\D/g, "");
+  if (phone.length === 8) phone = "852" + phone;
+  if (!name) return alert("請輸入同事名稱");
+  if (!/^852\d{8}$/.test(phone)) return alert("電話格式唔啱，請輸入8位香港號碼");
+  btnGen.disabled = true; btnGen.textContent = "生成中…";
+  try {
+    const code = Math.random().toString(36).slice(2, 8);
+    await sb("staff_qr", { method: "POST", body: JSON.stringify({ name, phone, code }) });
+    current = { name, phone, code };
+    records.unshift({ ...current, time: Date.now() });
+    localStorage.setItem("staffRecords", JSON.stringify(records));
+    await buildPreviews();
+    goDownload.style.display = "block";
+    goDownload.textContent = `✅ 已生成 ${name}，前往下載頁 ➔`;
+  } catch (e) { alert("生成失敗：" + e.message); }
+  btnGen.disabled = false; btnGen.textContent = "確定生成";
+}
+
+function qrImage(code) {
+  return new Promise(resolve => {
+    const div = document.createElement("div");
+    new QRCode(div, { text: location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html?ref=" + code,
+                      width: 600, height: 600, correctLevel: QRCode.CorrectLevel.M });
+    setTimeout(() => {
+      const img = div.querySelector("img"), cv = div.querySelector("canvas");
+      const out = new Image();
+      out.onload = () => resolve(out);
+      out.src = cv ? cv.toDataURL() : img.src;
+    }, 100);
+  });
+}
+function logoImage() {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = "jdl-logo.png";
+  });
+}
+
+async function makeCard(kind) {
+  const W = 709, H = kind === "tall" ? 945 : 472; // 6cm闊，300dpi
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
-  c.fillStyle = "#fff"; c.fillRect(0, 0, 800, 1000);
-  c.fillStyle = "#c00"; c.font = "bold 56px sans-serif"; c.textAlign = "center";
-  c.fillText("京東快遞服務", 400, 110);
-  c.drawImage(img, 120, 160, 560, 560);
-  c.fillStyle = "#222"; c.font = "bold 44px sans-serif";
-  c.fillText(name, 400, 800);
-  c.font = "32px sans-serif"; c.fillText("掃碼即時報價及落單", 400, 870);
-  cv.style.display = "block";
-  dl.href = cv.toDataURL("image/jpeg", 0.92);
-  dl.download = "JDL-QR-" + name + ".jpg"; dl.style.display = "block";
+  c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+  c.fillStyle = "#e1251b";
+  const [qr, logo] = await Promise.all([qrImage(current.code), logoImage()]);
+
+  if (kind === "tall") {
+    c.fillRect(0, 0, W, 14);
+    if (logo) { const w = 340, h = w * logo.height / logo.width; c.drawImage(logo, (W - w) / 2, 36, w, h); }
+    c.fillStyle = "#333"; c.textAlign = "center";
+    c.font = "700 40px sans-serif"; c.fillText("掃碼即時報價落單", W / 2, 210);
+    c.drawImage(qr, (W - 480) / 2, 240, 480, 480);
+    c.fillStyle = "#111"; c.font = "800 52px sans-serif";
+    c.fillText(current.name, W / 2, 800);
+    c.fillStyle = "#e1251b"; c.font = "700 44px sans-serif";
+    c.fillText("WhatsApp " + current.phone.slice(3), W / 2, 870);
+  } else {
+    c.fillRect(0, 0, 14, H);
+    c.drawImage(qr, 36, 36, 400, 400);
+    const x = 470;
+    if (logo) { const w = 210, h = w * logo.height / logo.width; c.drawImage(logo, x, 40, w, h); }
+    c.textAlign = "left"; c.fillStyle = "#333";
+    c.font = "700 34px sans-serif"; c.fillText("掃碼即時", x, 190);
+    c.fillText("報價落單", x, 235);
+    c.fillStyle = "#111"; c.font = "800 44px sans-serif";
+    c.fillText(current.name, x, 320);
+    c.fillStyle = "#e1251b"; c.font = "700 36px sans-serif";
+    c.fillText(current.phone.slice(3), x, 380);
+  }
+  return cv;
 }
-async function gen() {
-  const name = sName.value.trim(), phone = sPhone.value.replace(/\D/g, "");
-  if (!name || phone.length < 8) return alert("請入齊名稱同電話");
-  const code = Math.random().toString(36).slice(2, 10).toUpperCase();
-  try {
-    await sb("staff_qr", { method: "POST", body: JSON.stringify({ code, name, phone }) });
-    await draw(name, code); load();
-  } catch (e) { alert("寫入失敗：" + e.message); }
+
+let canvases = {};
+async function buildPreviews() {
+  canvases.tall = await makeCard("tall");
+  canvases.wide = await makeCard("wide");
+  prevTall.src = canvases.tall.toDataURL("image/png");
+  prevWide.src = canvases.wide.toDataURL("image/png");
+  dlEmpty.style.display = "none";
+  dlContent.style.display = "grid";
 }
-async function load() {
-  try {
-    const rows = await sb("staff_qr?select=*&order=created_at.desc");
-    records.innerHTML = rows.map(r =>
-      `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee">
-       <span>${r.name}｜${r.phone}<br><small>${new Date(r.created_at).toLocaleString("zh-HK")}</small></span>
-       <button onclick="draw('${r.name.replace(/'/g, "")}','${r.code}')">再下載</button></div>`).join("") || "未有紀錄";
-  } catch (e) { records.textContent = "讀取失敗：" + e.message; }
+function downloadCard(kind) {
+  const a = document.createElement("a");
+  a.href = canvases[kind].toDataURL("image/png");
+  a.download = `QR-${current.name}-${kind === "tall" ? "6x8cm" : "6x4cm"}.png`;
+  a.click();
 }
-load();
-</script></body></html>
+
+function renderRecords() {
+  recordsEl = document.getElementById("records");
+  if (!records.length) return recordsEl.innerHTML = "未有生成紀錄";
+  recordsEl.innerHTML = records.map((r, i) => `
+    <div class="rec">
+      <div><b>${r.name}</b>｜${r.phone}<br>
+      <small>${new Date(r.time).toLocaleString("zh-HK")}</small></div>
+      <button onclick="useRecord(${i})">下載 QR</button>
+    </div>`).join("");
+}
+async function useRecord(i) {
+  current = records[i];
+  await buildPreviews();
+  showPage("download");
+}
+</script>
+</body>
+</html>
