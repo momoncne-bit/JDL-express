@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>同事 QR 生成</title><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script></head>
+<body><div class="container">
+<div class="header"><img src="jdl-logo.png" class="header-logo"><p>同事 QR 生成</p></div>
+<div style="padding:20px;display:grid;gap:12px">
+<input id="sName" class="form-input" placeholder="同事名稱">
+<input id="sPhone" class="form-input" placeholder="電話號碼（8位或852開頭）" inputmode="numeric">
+<button class="submit-btn" onclick="gen()">確定生成</button>
+<canvas id="cv" width="800" height="1000" style="width:100%;max-width:400px;display:none"></canvas>
+<a id="dl" class="submit-btn" style="display:none;text-align:center;text-decoration:none">⬇ 下載 JPEG</a>
+<h3>生成紀錄</h3><div id="records">載入中…</div>
+</div></div>
+<script src="config.js"></script>
+<script>
+const base = location.href.replace(/[^/]*$/, "");
+async function draw(name, code) {
+  const url = base + "index.html?ref=" + code;
+  const qr = document.createElement("canvas");
+  await QRCode.toCanvas(qr, url, { width: 560, margin: 2 });
+  const c = cv.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, 800, 1000);
+  c.fillStyle = "#c00"; c.font = "bold 56px sans-serif"; c.textAlign = "center";
+  c.fillText("京東快遞服務", 400, 110);
+  c.drawImage(qr, 120, 160);
+  c.fillStyle = "#222"; c.font = "bold 44px sans-serif";
+  c.fillText(name, 400, 800);
+  c.font = "32px sans-serif"; c.fillText("掃碼即時報價及落單", 400, 870);
+  cv.style.display = "block";
+  dl.href = cv.toDataURL("image/jpeg", 0.92);
+  dl.download = "JDL-QR-" + name + ".jpg"; dl.style.display = "block";
+}
+async function gen() {
+  const name = sName.value.trim(), phone = sPhone.value.replace(/\D/g, "");
+  if (!name || phone.length < 8) return alert("請入齊名稱同電話");
+  const code = Math.random().toString(36).slice(2, 10).toUpperCase();
+  try {
+    await sb("staff_qr", { method: "POST", body: JSON.stringify({ code, name, phone }) });
+    await draw(name, code); load();
+  } catch (e) { alert("寫入失敗：" + e.message); }
+}
+async function load() {
+  try {
+    const rows = await sb("staff_qr?select=*&order=created_at.desc");
+    records.innerHTML = rows.map(r =>
+      `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee">
+       <span>${r.name}｜${r.phone}<br><small>${new Date(r.created_at).toLocaleString("zh-HK")}</small></span>
+       <button onclick="draw('${r.name.replace(/'/g, "")}','${r.code}')">再下載</button></div>`).join("") || "未有紀錄";
+  } catch (e) { records.textContent = "讀取失敗：" + e.message; }
+}
+load();
+</script></body></html>
