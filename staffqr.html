@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>同事 QR 生成</title><link rel="stylesheet" href="style.css">
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script></head>
+</head>
 <body><div class="container">
 <div class="header"><img src="jdl-logo.png" class="header-logo"><p>同事 QR 生成</p></div>
 <div style="padding:20px;display:grid;gap:12px">
@@ -17,13 +17,15 @@
 const base = location.href.replace(/[^/]*$/, "");
 async function draw(name, code) {
   const url = base + "index.html?ref=" + code;
-  const qr = document.createElement("canvas");
-  await QRCode.toCanvas(qr, url, { width: 560, margin: 2 });
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = "https://api.qrserver.com/v1/create-qr-code/?size=560x560&margin=10&data=" + encodeURIComponent(url);
+  await img.decode();
   const c = cv.getContext("2d");
   c.fillStyle = "#fff"; c.fillRect(0, 0, 800, 1000);
   c.fillStyle = "#c00"; c.font = "bold 56px sans-serif"; c.textAlign = "center";
   c.fillText("京東快遞服務", 400, 110);
-  c.drawImage(qr, 120, 160);
+  c.drawImage(img, 120, 160, 560, 560);
   c.fillStyle = "#222"; c.font = "bold 44px sans-serif";
   c.fillText(name, 400, 800);
   c.font = "32px sans-serif"; c.fillText("掃碼即時報價及落單", 400, 870);
