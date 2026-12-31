@@ -42,9 +42,15 @@ function rows() {
   let r = view === "staff" ? staff : logs.filter(l => view === "logs" || l.event_type === "submit");
   return k ? r.filter(x => JSON.stringify(x).includes(k) || nameOf(x.ref_code).includes(k)) : r;
 }
-async function delRec(id) {
-  if (!confirm("確定取消呢條紀錄？刪咗冇得還原")) return;
+async function delRec(id, btn) {
+  if (!btn.dataset.arm) {
+    btn.dataset.arm = "1";
+    btn.textContent = "再撳確定刪除";
+    setTimeout(() => { btn.dataset.arm = ""; btn.textContent = "取消"; }, 3000);
+    return;
+  }
   const table = view === "staff" ? "staff_qr" : "usage_logs";
+  btn.textContent = "刪除中…";
   try {
     await sb(table + "?id=eq." + id, { method: "DELETE" });
     await load();
@@ -53,7 +59,7 @@ async function delRec(id) {
 function render() {
   const r = rows();
   if (!r.length) return box.innerHTML = "未有資料";
-  const del = x => `<td><button onclick="delRec('${x.id}')" style="color:#c00;border:1px solid #c00;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer">取消</button></td>`;
+    const del = x => `<td><button onclick="delRec('${x.id}', this)" style="color:#c00;border:1px solid #c00;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer">取消</button></td>`;
   if (view === "staff") box.innerHTML = "<table><tr><th>登記時間</th><th>名稱</th><th>電話</th><th>編號</th><th>帶來入站</th><th>帶來填表</th><th></th></tr>" +
     r.map(s => `<tr><td>${when(s.created_at)}</td><td>${s.name}</td><td>${s.phone}</td><td>${s.code}</td>
     <td>${logs.filter(l => l.ref_code === s.code && l.event_type === "pageview").length}</td>
