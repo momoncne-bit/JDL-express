@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商戶服務 - 京東快遞</title>
+    <link rel="stylesheet" href="style.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-VL0L3652B4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-VL0L3652B4');
+    </script>
+    <style>
+        .box { padding: 24px 20px; line-height: 1.9; }
+        .box h2 { margin: 0 0 10px; }
+        .cta { display:block; text-align:center; text-decoration:none; padding:18px;
+               border-radius:14px; font-weight:800; font-size:1.05rem; margin-top:14px; }
+        .cta.red { background:#e1251b; color:#fff; }
+        .cta.green { background:#25D366; color:#fff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="jdl-logo.png" alt="京東物流 JDL Logo" class="header-logo">
+            <p>商戶服務</p>
+        </div>
+        <div class="box">
+            <h2>🏢 商戶專屬寄件方案</h2>
+            <p>適合網店、公司及經常寄件客戶。專人跟進、批量寄件安排，運費按量商議。</p>
+            <p>✅ 上門收件<br>✅ 專人客服跟進<br>✅ 月結安排（視乎用量）</p>
+            <a id="btnOrder" class="cta red" href="retail.html?mode=commercial">📦 即時報價及落單</a>
+            <a id="btnWa" class="cta green" target="_blank">💬 WhatsApp 查詢商戶方案</a>
+        </div>
+    </div>
+    <script src="config.js"></script>
+    <script>
+        document.getElementById("btnOrder").href =
+            "retail.html?mode=commercial" + (REF ? "&ref=" + encodeURIComponent(REF) : "");
+        getWhatsApp().then(p => document.getElementById("btnWa").href =
+            "https://api.whatsapp.com/send?phone=" + p + "&text=" + encodeURIComponent("你好，我想查詢商戶寄件方案"));
+    </script>
+</body>
+</html>
