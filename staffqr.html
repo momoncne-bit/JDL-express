@@ -177,19 +177,39 @@ function downloadCard(kind) {
 }
 
 function renderRecords() {
-  recordsEl = document.getElementById("records");
+  const recordsEl = document.getElementById("records");
   if (!records.length) return recordsEl.innerHTML = "未有生成紀錄";
   recordsEl.innerHTML = records.map((r, i) => `
     <div class="rec">
       <div><b>${r.name}</b>｜${r.phone}<br>
       <small>${new Date(r.time).toLocaleString("zh-HK")}</small></div>
-      <button onclick="useRecord(${i})">下載 QR</button>
+      <div style="display:flex;gap:8px">
+        <button onclick="useRecord(${i})">下載 QR</button>
+        <button onclick="delRecord(${i}, this)" style="border-color:#999;color:#666">取消</button>
+      </div>
     </div>`).join("");
 }
 async function useRecord(i) {
   current = records[i];
   await buildPreviews();
   showPage("download");
+}
+async function delRecord(i, btn) {
+  if (!btn.dataset.arm) {
+    btn.dataset.arm = "1";
+    btn.textContent = "再撳確定取消";
+    btn.style.borderColor = "#c00"; btn.style.color = "#c00";
+    setTimeout(() => { btn.dataset.arm = ""; btn.textContent = "取消";
+      btn.style.borderColor = "#999"; btn.style.color = "#666"; }, 3000);
+    return;
+  }
+  btn.textContent = "取消中…";
+  try {
+    await sb("staff_qr?code=eq." + records[i].code, { method: "DELETE" });
+    records.splice(i, 1);
+    localStorage.setItem("staffRecords", JSON.stringify(records));
+    renderRecords();
+  } catch (e) { alert("取消失敗：" + e.message); }
 }
 </script>
 </body>
