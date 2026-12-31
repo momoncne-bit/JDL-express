@@ -4,7 +4,8 @@
 <style>table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{border-bottom:1px solid #eee;padding:8px;text-align:left;vertical-align:top}
 .tab{padding:10px 16px;border:0;border-radius:8px;cursor:pointer}
-.tab.on{background:#c00;color:#fff}</style></head>
+.tab.on{background:#c00;color:#fff}
+.flt{padding:10px;border:1px solid #ddd;border-radius:8px}</style></head>
 <body><div class="container" style="max-width:1100px">
 <div class="header"><img src="jdl-logo.png" class="header-logo"><p>控制台</p></div>
 <div style="padding:20px;display:grid;gap:14px">
@@ -13,9 +14,19 @@ td,th{border-bottom:1px solid #eee;padding:8px;text-align:left;vertical-align:to
 <button class="tab on" onclick="show('staff',this)">新登記同事</button>
 <button class="tab" onclick="show('submit',this)">填表紀錄</button>
 <button class="tab" onclick="show('logs',this)">使用紀錄</button>
-<input id="kw" class="form-input" style="flex:1;min-width:160px" placeholder="搜尋名稱/電話" oninput="render()">
+<input id="kw" class="form-input" style="flex:1;min-width:140px" placeholder="搜尋名稱/電話" oninput="render()">
 <button class="tab" onclick="csv()">匯出 CSV</button>
 <button class="tab" onclick="load()">重新整理</button>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<select id="fStaff" class="flt" onchange="render()">
+  <option value="">全部同事</option>
+  <option value="__direct">直接入站（冇掃QR）</option>
+</select>
+<label>由 <input type="date" id="fFrom" class="flt" onchange="render()"></label>
+<label>至 <input type="date" id="fTo" class="flt" onchange="render()"></label>
+<button class="tab" onclick="clearFilter()">清除篩選</button>
+<span id="count"></span>
 </div>
 <div id="box" style="overflow-x:auto">載入中…</div>
 </div></div>
@@ -32,14 +43,23 @@ const when = t => new Date(t).toLocaleString("zh-HK");
 async function load() {
   staff = await sb("staff_qr?select=*&order=created_at.desc");
   logs = await sb("usage_logs?select=*&order=created_at.desc&limit=1000");
+  const keep = fStaff.value;
+  fStaff.innerHTML = '<option value="">全部同事</option><option value="__direct">直接入站（冇掃QR）</option>' +
+    staff.map(s => `<option value="${s.code}">${s.name}</option>`).join("");
+  fStaff.value = keep;
   const today = new Date().toDateString();
   stats.innerHTML = `同事登記 <b>${staff.length}</b>｜今日入站 <b>${logs.filter(l => l.event_type === "pageview" && new Date(l.created_at).toDateString() === today).length}</b>｜填表提交 <b>${logs.filter(l => l.event_type === "submit").length}</b>`;
   render();
 }
 function show(v, btn) { view = v; document.querySelectorAll(".tab").forEach(b => b.classList.remove("on")); btn.classList.add("on"); render(); }
+function clearFilter() { fStaff.value = ""; fFrom.value = ""; fTo.value = ""; kw.value = ""; render(); }
 function rows() {
   const k = kw.value.trim();
   let r = view === "staff" ? staff : logs.filter(l => view === "logs" || l.event_type === "submit");
+  if (fStaff.value === "__direct") r = r.filter(x => view === "staff" ? false : !x.ref_code);
+  else if (fStaff.value) r = r.filter(x => view === "staff" ? x.code === fStaff.value : x.ref_code === fStaff.value);
+  if (fFrom.value) r = r.filter(x => new Date(x.created_at) >= new Date(fFrom.value + "T00:00:00"));
+  if (fTo.value) r = r.filter(x => new Date(x.created_at) <= new Date(fTo.value + "T23:59:59"));
   return k ? r.filter(x => JSON.stringify(x).includes(k) || nameOf(x.ref_code).includes(k)) : r;
 }
 async function delRec(id, btn) {
@@ -58,8 +78,9 @@ async function delRec(id, btn) {
 }
 function render() {
   const r = rows();
+  count.textContent = "顯示 " + r.length + " 條";
   if (!r.length) return box.innerHTML = "未有資料";
-    const del = x => `<td><button onclick="delRec('${x.id}', this)" style="color:#c00;border:1px solid #c00;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer">取消</button></td>`;
+  const del = x => `<td><button onclick="delRec('${x.id}', this)" style="color:#c00;border:1px solid #c00;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;white-space:nowrap">取消</button></td>`;
   if (view === "staff") box.innerHTML = "<table><tr><th>登記時間</th><th>名稱</th><th>電話</th><th>編號</th><th>帶來入站</th><th>帶來填表</th><th></th></tr>" +
     r.map(s => `<tr><td>${when(s.created_at)}</td><td>${s.name}</td><td>${s.phone}</td><td>${s.code}</td>
     <td>${logs.filter(l => l.ref_code === s.code && l.event_type === "pageview").length}</td>
