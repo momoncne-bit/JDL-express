@@ -36,6 +36,7 @@
             <a id="btnPromo" href="promo.html">🎁 推廣優惠<small>最新優惠 · 限時活動</small></a>
         </div>
     </div>
+
     <a id="waFloat" target="_blank" style="position:fixed;right:16px;bottom:16px;background:#25D366;color:#fff;padding:14px 20px;border-radius:999px;font-weight:700;text-decoration:none;z-index:99;box-shadow:0 4px 14px rgba(0,0,0,.25)">💬 WhatsApp 查詢</a>
 
     <script src="config.js"></script>
@@ -50,36 +51,11 @@
         btnRetail.addEventListener("click", () => logEvent("click", { button: "散單" }));
         btnMerchant.addEventListener("click", () => logEvent("click", { button: "商戶" }));
         btnPromo.addEventListener("click", () => logEvent("click", { button: "推廣" }));
-    </script>
-        <script>
-        window.waPhone = "85298884497";
+
         getWhatsApp().then(p => {
-            window.waPhone = p;
             document.getElementById("waFloat").href =
                 "https://api.whatsapp.com/send?phone=" + p;
         });
-
-        if (new URLSearchParams(location.search).get("mode") === "commercial") {
-            const r = document.querySelector('input[name="customerType"][value="commercial"]');
-            if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
-        }
-
-        function sendToWhatsApp() {
-            if (!window.finalMessageString) {
-                const summaryEle = document.getElementById('finalSummary');
-                window.finalMessageString = summaryEle ? summaryEle.textContent : '';
-            }
-            const v = id => (document.getElementById(id) || {}).value || "";
-            logEvent("submit", {
-                customerType: (document.querySelector('input[name="customerType"]:checked') || {}).value,
-                weight: v("weightInput"),
-                senderName: v("senderName"), senderPhone: v("senderPhone"), senderAddress: v("senderAddress"),
-                recipientName: v("recipientName"), recipientPhone: v("recipientPhone"), recipientAddress: v("recipientAddress"),
-                payment: (document.querySelector('input[name="paymentMethod"]:checked') || {}).value,
-                whatsappTo: window.waPhone, summary: window.finalMessageString
-            });
-            window.location.href = `https://api.whatsapp.com/send?phone=${window.waPhone}&text=${encodeURIComponent(window.finalMessageString)}`;
-        }
     </script>
 </body>
 </html>
