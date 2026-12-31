@@ -178,6 +178,7 @@
                 <div class="form-section nav-buttons-row">
                     <button type="button" class="secondary-btn" onclick="prevPage(2)">← 返回修改</button>
                     <button type="button" class="submit-btn ready-to-submit" onclick="sendToWhatsApp()">📲 發送到 WhatsApp</button>
+                    <a id="waFloat" target="_blank" style="position:fixed;right:16px;bottom:16px;background:#25D366;color:#fff;padding:14px 20px;border-radius:999px;font-weight:700;text-decoration:none;z-index:99;box-shadow:0 4px 14px rgba(0,0,0,.25)">💬 WhatsApp 查詢</a>
                 </div>
             </div>
 
@@ -193,30 +194,41 @@
         <div id="orderSummary"></div>
     </div> -->
 
-    <!-- 1. 載入主要邏輯 JS -->
+    <!-- 1. 載入數據庫設定 -->
+    <script src="config.js"></script>
+
+    <!-- 2. 載入主要邏輯 JS -->
     <script src="script.js"></script>
 
-    <!-- 2. 直接在 HTML 內嵌 WhatsApp 發送功能 -->
+    <!-- 3. WhatsApp 發送功能 -->
     <script>
-        async function sendToWhatsApp() {
-            const myPhoneNumber = await getWhatsApp();
+        window.waPhone = "85298884497";
+        getWhatsApp().then(p => {
+            window.waPhone = p;
+            document.getElementById("waFloat").href =
+                "https://api.whatsapp.com/send?phone=" + p;
+        });
+
+        if (new URLSearchParams(location.search).get("mode") === "commercial") {
+            const r = document.querySelector('input[name="customerType"][value="commercial"]');
+            if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+        }
+
+        function sendToWhatsApp() {
             if (!window.finalMessageString) {
                 const summaryEle = document.getElementById('finalSummary');
                 window.finalMessageString = summaryEle ? summaryEle.textContent : '';
             }
             const v = id => (document.getElementById(id) || {}).value || "";
-            await Promise.race([
-                logEvent("submit", {
-                    customerType: (document.querySelector('input[name="customerType"]:checked') || {}).value,
-                    weight: v("weightInput"),
-                    senderName: v("senderName"), senderPhone: v("senderPhone"), senderAddress: v("senderAddress"),
-                    recipientName: v("recipientName"), recipientPhone: v("recipientPhone"), recipientAddress: v("recipientAddress"),
-                    payment: (document.querySelector('input[name="paymentMethod"]:checked') || {}).value,
-                    whatsappTo: myPhoneNumber, summary: window.finalMessageString
-                }),
-                new Promise(r => setTimeout(r, 2000))
-            ]);
-            window.location.href = `https://api.whatsapp.com/send?phone=${myPhoneNumber}&text=${encodeURIComponent(window.finalMessageString)}`;
+            logEvent("submit", {
+                customerType: (document.querySelector('input[name="customerType"]:checked') || {}).value,
+                weight: v("weightInput"),
+                senderName: v("senderName"), senderPhone: v("senderPhone"), senderAddress: v("senderAddress"),
+                recipientName: v("recipientName"), recipientPhone: v("recipientPhone"), recipientAddress: v("recipientAddress"),
+                payment: (document.querySelector('input[name="paymentMethod"]:checked') || {}).value,
+                whatsappTo: window.waPhone, summary: window.finalMessageString
+            });
+            window.location.href = `https://api.whatsapp.com/send?phone=${window.waPhone}&text=${encodeURIComponent(window.finalMessageString)}`;
         }
     </script>
 </body>
