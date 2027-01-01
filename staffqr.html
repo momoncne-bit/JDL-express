@@ -150,7 +150,6 @@ async function makeCard(kind) {
   }
 
   if (kind === "tall") {
-    c.fillStyle = "#000"; c.fillRect(0, 0, W, 14);
     drawLogo((W - 340) / 2, 36, 340);
     c.textAlign = "center"; c.fillStyle = "#000";
     c.font = "700 44px sans-serif";
@@ -160,7 +159,6 @@ async function makeCard(kind) {
     c.drawImage(qr, (W - 470) / 2, 282, 470, 470);
     badge((W - 580) / 2, 782, 580, 84, "特選客戶即時享有九折優惠", "800 40px sans-serif");
   } else {
-    c.fillStyle = "#000"; c.fillRect(0, 0, 14, H);
     c.drawImage(qr, 32, 36, 400, 400);
     const x = 462, rw = W - x - 24;
     drawLogo(x, 40, 205);
@@ -168,7 +166,13 @@ async function makeCard(kind) {
     c.font = "700 36px sans-serif";
     c.fillText("掃碼即時", x, 182);
     c.fillText("報價落單", x, 228);
-    badge(x, 256, rw, 118, "特選客戶\n即時九折優惠", "800 36px sans-serif");
+        c.fillStyle = "#000";
+    c.beginPath(); c.roundRect(x, 256, rw, 118, 24); c.fill();
+    c.fillStyle = "#fff";
+    c.font = "bold 36px 'Microsoft JhengHei', sans-serif";
+    c.textAlign = "center";
+    c.fillText("特選客戶", x + rw / 2, 308);
+    c.fillText("即時九折優惠", x + rw / 2, 354);
   }
   return cv;
 }
