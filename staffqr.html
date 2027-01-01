@@ -131,31 +131,45 @@ async function makeCard(kind) {
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
   c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
-  c.fillStyle = "#e1251b";
   const [qr, logo] = await Promise.all([qrImage(current.code), logoImage()]);
 
+  // 紅色圓角徽章
+  function badge(x, y, w, h, text, font) {
+    c.fillStyle = "#e1251b";
+    c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill();
+    c.fillStyle = "#fff"; c.font = font; c.textAlign = "center";
+    c.fillText(text, x + w / 2, y + h / 2 + parseInt(font.match(/\d+/)[0]) * 0.36);
+  }
+
   if (kind === "tall") {
-    c.fillRect(0, 0, W, 14);
-    if (logo) { const w = 340, h = w * logo.height / logo.width; c.drawImage(logo, (W - w) / 2, 36, w, h); }
-    c.fillStyle = "#333"; c.textAlign = "center";
-    c.font = "700 40px sans-serif"; c.fillText("掃碼即時報價落單", W / 2, 210);
-    c.drawImage(qr, (W - 480) / 2, 240, 480, 480);
-    c.fillStyle = "#111"; c.font = "800 52px sans-serif";
-    c.fillText(current.name, W / 2, 800);
-    c.fillStyle = "#e1251b"; c.font = "700 44px sans-serif";
-    c.fillText("WhatsApp " + current.phone.slice(3), W / 2, 870);
+    c.fillStyle = "#e1251b"; c.fillRect(0, 0, W, 14);
+    if (logo) { const w = 320, h = w * logo.height / logo.width; c.drawImage(logo, (W - w) / 2, 32, w, h); }
+    c.textAlign = "center";
+    c.fillStyle = "#333"; c.font = "700 40px sans-serif";
+    c.fillText("掃碼即時報價落單", W / 2, 198);
+    c.fillStyle = "#888"; c.font = "400 30px sans-serif";
+    c.fillText("內地集運到港 · 快捷可靠", W / 2, 242);
+    c.drawImage(qr, (W - 430) / 2, 262, 430, 430);
+    badge((W - 460) / 2, 712, 460, 72, "🎉 新客首單九折優惠", "800 40px sans-serif");
+    c.fillStyle = "#111"; c.font = "800 50px sans-serif";
+    c.fillText(current.name, W / 2, 852);
+    c.fillStyle = "#e1251b"; c.font = "700 42px sans-serif";
+    c.fillText("WhatsApp " + current.phone.slice(3), W / 2, 912);
   } else {
-    c.fillRect(0, 0, 14, H);
-    c.drawImage(qr, 36, 36, 400, 400);
-    const x = 470;
-    if (logo) { const w = 210, h = w * logo.height / logo.width; c.drawImage(logo, x, 40, w, h); }
+    c.fillStyle = "#e1251b"; c.fillRect(0, 0, 14, H);
+    c.drawImage(qr, 32, 36, 400, 400);
+    const x = 462, rw = W - x - 24; // 右邊可用闊度
+    if (logo) { const w = 200, h = w * logo.height / logo.width; c.drawImage(logo, x, 36, w, h); }
     c.textAlign = "left"; c.fillStyle = "#333";
-    c.font = "700 34px sans-serif"; c.fillText("掃碼即時", x, 190);
-    c.fillText("報價落單", x, 235);
-    c.fillStyle = "#111"; c.font = "800 44px sans-serif";
-    c.fillText(current.name, x, 320);
+    c.font = "700 34px sans-serif";
+    c.fillText("掃碼即時", x, 168);
+    c.fillText("報價落單", x, 212);
+    badge(x, 232, rw, 56, "新客九折", "800 34px sans-serif");
+    c.textAlign = "left";
+    c.fillStyle = "#111"; c.font = "800 42px sans-serif";
+    c.fillText(current.name, x, 352);
     c.fillStyle = "#e1251b"; c.font = "700 36px sans-serif";
-    c.fillText(current.phone.slice(3), x, 380);
+    c.fillText(current.phone.slice(3), x, 404);
   }
   return cv;
 }
