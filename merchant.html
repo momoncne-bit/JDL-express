@@ -111,7 +111,7 @@
                     qty_type: qtyType, qty: qtyVal, ref: REF || null
                 })});
             } catch (e) {
-                console.warn("存入數據庫失敗", e);
+                alert("存入數據庫失敗：" + e.message);
             }
             if (typeof logEvent === "function")
                 logEvent("click", { button: "商戶提交", qty_type: qtyType, qty: qtyVal });
