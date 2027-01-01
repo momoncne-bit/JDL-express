@@ -73,6 +73,10 @@
                     <option>301 - 500</option>
                     <option>500 以上</option>
                 </select>
+                <label>5. 備註（選填）
+                    <textarea id="remark" class="form-input" rows="3"
+                        placeholder="例如：主要寄去邊度、貨品種類、其他要求"></textarea>
+                </label>
                 <button id="btnSubmit" class="cta green" onclick="submitForm()">✅ 確認並 WhatsApp 發送</button>
             </div>
 
@@ -97,6 +101,7 @@
             let phoneVal = phone.value.replace(/\D/g, "");
             if (phoneVal.length === 8) phoneVal = "852" + phoneVal;
             const qtyVal = qty.value;
+            const remarkVal = remark.value.trim();
 
             if (!companyVal) return alert("請輸入公司名稱");
             if (!nameVal) return alert("請輸入聯絡人姓名");
@@ -108,7 +113,7 @@
             try {
                 await sb("merchant_leads", { method: "POST", body: JSON.stringify({
                     company: companyVal, contact_name: nameVal, phone: phoneVal,
-                    qty_type: qtyType, qty: qtyVal, ref: REF || null
+                    qty_type: qtyType, qty: qtyVal, remark: remarkVal || null, ref: REF || null
                 })});
             } catch (e) {
                 alert("存入數據庫失敗：" + e.message);
@@ -121,7 +126,8 @@
 公司名稱：${companyVal}
 聯絡人：${nameVal}
 聯絡電話：${phoneVal}
-每月大概數量：${qtyType} ${qtyVal}`;
+每月大概數量：${qtyType} ${qtyVal}` +
+(remarkVal ? `\n備註：${remarkVal}` : "");
             const wa = await getWhatsApp();
             location.href = "https://api.whatsapp.com/send?phone=" + wa +
                             "&text=" + encodeURIComponent(msg);
