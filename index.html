@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>京東快遞服務</title>
+    <link rel="icon" type="image/png" href="jdl-logo.png">
     <link rel="stylesheet" href="style.css">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-VL0L3652B4"></script>
     <script>
@@ -15,12 +16,28 @@
     <style>
         .menu { display: grid; gap: 16px; padding: 24px 20px; }
         .menu a {
-            display: block; text-align: center; text-decoration: none;
-            padding: 22px 16px; border-radius: 14px; font-size: 1.15rem; font-weight: 800;
-            background: #e1251b; color: #fff; box-shadow: 0 4px 14px rgba(225,37,27,.25);
+            display: flex; align-items: center; gap: 16px;
+            text-decoration: none; padding: 22px 20px;
+            border-radius: 18px; background: #fff; color: #222;
+            border: 1px solid #eee; box-shadow: 0 4px 16px rgba(0,0,0,.06);
         }
-        .menu a small { display: block; margin-top: 6px; font-size: .85rem; font-weight: 500; opacity: .9; }
         .menu a:active { transform: scale(.98); }
+        .menu .icon {
+            flex: 0 0 60px; width: 60px; height: 60px; border-radius: 50%;
+            display: grid; place-items: center; font-size: 30px;
+        }
+        .menu .txt { flex: 1; font-size: 26px; font-weight: 800; line-height: 1.2; }
+        .menu .txt small {
+            display: block; margin-top: 6px;
+            font-size: 16px; font-weight: 500; color: #888;
+        }
+        .menu .arrow { font-size: 28px; color: #ccc; font-weight: 300; }
+        #btnRetail   .icon { background: #fdecea; }
+        #btnMerchant .icon { background: #e8f0f8; }
+        #btnPromo    .icon { background: #fff4e0; }
+        #btnRetail   .txt { color: #e1251b; }
+        #btnMerchant .txt { color: #1f4e79; }
+        #btnPromo    .txt { color: #d97706; }
     </style>
 </head>
 <body>
@@ -31,9 +48,21 @@
         </div>
 
         <div class="menu">
-            <a id="btnRetail" href="retail.html">📦 散單服務<small>個人寄件 · 即時報價落單</small></a>
-            <a id="btnMerchant" href="merchant.html">🏢 商戶服務<small>公司寄件 · 商戶專屬安排</small></a>
-            <a id="btnPromo" href="promo.html">🎁 推廣優惠<small>最新優惠 · 限時活動</small></a>
+            <a id="btnRetail" href="retail.html">
+                <span class="icon">📦</span>
+                <span class="txt">散單服務<small>個人寄件 · 即時報價落單</small></span>
+                <span class="arrow">›</span>
+            </a>
+            <a id="btnMerchant" href="merchant.html">
+                <span class="icon">🏢</span>
+                <span class="txt">商戶服務<small>公司寄件 · 商戶專屬安排</small></span>
+                <span class="arrow">›</span>
+            </a>
+            <a id="btnPromo" href="promo.html">
+                <span class="icon">🎁</span>
+                <span class="txt">推廣優惠<small>最新優惠 · 限時活動</small></span>
+                <span class="arrow">›</span>
+            </a>
         </div>
     </div>
 
