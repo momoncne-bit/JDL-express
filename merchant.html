@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>商戶服務 - 京東快遞</title>
+    <link rel="icon" type="image/png" href="jdl-logo.png">
     <link rel="stylesheet" href="style.css">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-VL0L3652B4"></script>
     <script>
@@ -16,22 +17,30 @@
         .box { padding: 24px 20px; line-height: 1.9; }
         .box h2 { margin: 0 0 10px; }
         .cta { display:block; text-align:center; text-decoration:none; padding:18px;
-               border-radius:14px; font-weight:800; font-size:1.05rem; margin-top:14px; }
+               border-radius:14px; font-weight:800; font-size:1.05rem; margin-top:14px;
+               border:0; width:100%; cursor:pointer; box-sizing:border-box; }
         .cta.red { background:#e1251b; color:#fff; }
         .cta.green { background:#25D366; color:#fff; }
+        .form { display:grid; gap:14px; margin-top:18px; }
+        .form label { font-weight:800; font-size:1.05rem; line-height:1.4; }
+        .seg { display:flex; gap:10px; }
+        .seg button { flex:1; padding:16px; border-radius:12px; border:2px solid #ddd;
+                      background:#fff; font-size:1.1rem; font-weight:800; cursor:pointer; }
+        .seg button.on { border-color:#1f4e79; background:#e8f0f8; color:#1f4e79; }
+        select.form-input { appearance:none; }
     </style>
 </head>
 <body>
     <div class="container">
-        <div style="padding: 10px 10px 0;  position: absolute;">
-    <a id="backBtn" href="index.html" style="display:inline-block;text-decoration:none;color:#e1251b;font-weight:800;font-size:1rem">← 主頁</a>
-</div>
-<script>
-    (function () {
-        const ref = new URLSearchParams(location.search).get("ref");
-        if (ref) document.getElementById("backBtn").href = "index.html?ref=" + encodeURIComponent(ref);
-    })();
-</script>
+        <div style="padding: 10px 10px 0; position: absolute;">
+            <a id="backBtn" href="index.html" style="display:inline-block;text-decoration:none;color:#e1251b;font-weight:800;font-size:1rem">← 主頁</a>
+        </div>
+        <script>
+            (function () {
+                const ref = new URLSearchParams(location.search).get("ref");
+                if (ref) document.getElementById("backBtn").href = "index.html?ref=" + encodeURIComponent(ref);
+            })();
+        </script>
         <div class="header">
             <img src="jdl-logo.png" alt="京東物流 JDL Logo" class="header-logo">
             <p>商戶服務</p>
@@ -40,16 +49,83 @@
             <h2>🏢 商戶專屬寄件方案</h2>
             <p>適合網店、公司及經常寄件客戶。專人跟進、批量寄件安排，運費按量商議。</p>
             <p>✅ 上門收件<br>✅ 專人客服跟進<br>✅ 月結安排（視乎用量）</p>
+
+            <div class="form">
+                <label>1. 公司名稱
+                    <input id="company" class="form-input" placeholder="請輸入公司名稱">
+                </label>
+                <label>2. 聯絡人姓名
+                    <input id="contactName" class="form-input" placeholder="請輸入聯絡人姓名">
+                </label>
+                <label>3. 聯絡電話號碼
+                    <input id="phone" class="form-input" placeholder="8位香港號碼" inputmode="numeric">
+                </label>
+                <label>4. 每月大概數量</label>
+                <div class="seg">
+                    <button type="button" id="typeSingle" class="on" onclick="setType('單件')">📦 單件</button>
+                    <button type="button" id="typePallet" onclick="setType('板貨')">🛒 板貨</button>
+                </div>
+                <select id="qty" class="form-input">
+                    <option value="">請選擇每月大概數量</option>
+                    <option>1 - 50</option>
+                    <option>51 - 100</option>
+                    <option>101 - 300</option>
+                    <option>301 - 500</option>
+                    <option>500 以上</option>
+                </select>
+                <button id="btnSubmit" class="cta green" onclick="submitForm()">✅ 確認並 WhatsApp 發送</button>
+            </div>
+
             <a id="btnOrder" class="cta red" href="retail.html?mode=commercial">📦 即時報價及落單</a>
-            <a id="btnWa" class="cta green" target="_blank">💬 WhatsApp 查詢商戶方案</a>
         </div>
     </div>
     <script src="config.js"></script>
     <script>
         document.getElementById("btnOrder").href =
             "retail.html?mode=commercial" + (REF ? "&ref=" + encodeURIComponent(REF) : "");
-        getWhatsApp().then(p => document.getElementById("btnWa").href =
-            "https://api.whatsapp.com/send?phone=" + p + "&text=" + encodeURIComponent("你好，我想查詢商戶寄件方案"));
+
+        let qtyType = "單件";
+        function setType(t) {
+            qtyType = t;
+            typeSingle.classList.toggle("on", t === "單件");
+            typePallet.classList.toggle("on", t === "板貨");
+        }
+
+        async function submitForm() {
+            const companyVal = company.value.trim();
+            const nameVal = contactName.value.trim();
+            let phoneVal = phone.value.replace(/\D/g, "");
+            if (phoneVal.length === 8) phoneVal = "852" + phoneVal;
+            const qtyVal = qty.value;
+
+            if (!companyVal) return alert("請輸入公司名稱");
+            if (!nameVal) return alert("請輸入聯絡人姓名");
+            if (!/^852\d{8}$/.test(phoneVal)) return alert("電話格式唔啱，請輸入8位香港號碼");
+            if (!qtyVal) return alert("請選擇每月大概數量");
+
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = "儲存中…";
+            try {
+                await sb("merchant_leads", { method: "POST", body: JSON.stringify({
+                    company: companyVal, contact_name: nameVal, phone: phoneVal,
+                    qty_type: qtyType, qty: qtyVal, ref: REF || null
+                })});
+            } catch (e) {
+                console.warn("存入數據庫失敗", e);
+            }
+            if (typeof logEvent === "function")
+                logEvent("click", { button: "商戶提交", qty_type: qtyType, qty: qtyVal });
+
+            const msg =
+`【商戶服務查詢】
+公司名稱：${companyVal}
+聯絡人：${nameVal}
+聯絡電話：${phoneVal}
+每月大概數量：${qtyType} ${qtyVal}`;
+            const wa = await getWhatsApp();
+            location.href = "https://api.whatsapp.com/send?phone=" + wa +
+                            "&text=" + encodeURIComponent(msg);
+        }
     </script>
 </body>
 </html>
